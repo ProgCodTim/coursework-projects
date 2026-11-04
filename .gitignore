@@ -8,7 +8,7 @@ venv/
 # Jupyter
 .ipynb_checkpoints/
 
-# Данные (если датасет большой, его не коммитят)
+# Данные
 *.csv
 *.parquet
 data/
@@ -17,3 +17,10 @@ data/
 .DS_Store
 .idea/
 .vscode/
+
+#LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz

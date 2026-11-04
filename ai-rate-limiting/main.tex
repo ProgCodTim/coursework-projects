@@ -1,0 +1,110 @@
+% !TEX program = xelatex
+
+\documentclass[14pt,a4paper]{extreport}
+
+%\setmainfont{Times New Roman}
+%\setsansfont{Arial}
+%\setmonofont{Courier New}
+
+%\setmainfont{TeX Gyre Termes}[Ligatures=TeX]
+%\usepackage{newtxmath}
+
+%\setmainfont{CMU Serif}[Ligatures=TeX]
+%\setsansfont{CMU Sans Serif}[Ligatures=TeX]
+%\setmonofont{CMU Typewriter Text}[Ligatures=TeX]
+
+%\setmainfont{Liberation Serif}[Ligatures=TeX]
+%\setsansfont{Liberation Sans}[Ligatures=TeX]
+%\setmonofont{Liberation Mono}[Ligatures=TeX]
+
+%\setmainfont{STIX Two Text}[Ligatures=TeX]
+
+\usepackage{timcw}
+
+\setmainfont{PT Serif}[Ligatures=TeX]
+\setsansfont{PT Sans}[Ligatures=TeX]
+\setmonofont{PT Mono}[Ligatures=TeX]
+
+%\setmainfont{Times New Roman}[
+%  Ligatures=TeX
+%]
+
+\begin{document}
+\begin{singlespacing}
+% Титульный лист:
+% #1 – тема, #2 – группа, #3 – ФИО, #4 – город и год
+\cwtitle{Тема курсового проекта}{Д-Э-??-??}{Ворошилов М.\,В.}{Москва 2026}{09.03.02 Информационные системы и технологии}{Большие данные и машинное обучение}
+\newpage
+
+\renewcommand{\contentsname}{\hfill Содержание\hfill}
+
+\tableofcontents
+\end{singlespacing}
+\newpage
+
+\intro
+
+Текст введения.
+
+\newpage
+\chapter[Глава \thechapter. Теоретическая часть]{Теоретическая часть}
+Text \cite{book1}.
+
+Текст текст \( \int_a^b f(x)\,dx. \)
+\[
+\int_a^b f(x)\,dx.
+\]
+
+\section{Пункт}
+\begin{equation}\label{integral}
+  \int_{a}^b \sin x\,dx
+\end{equation}
+\begin{equation}\label{summa}
+  \sum\limits_{i=1}^n x_i
+\end{equation}
+\begin{equation}\label{alphabeta}
+  \alpha + \beta
+\end{equation}
+
+\section{Пункт}
+
+\newpage
+\chapter[Глава \thechapter. Практическая часть]{Практическая часть}
+text (\ref{summa})
+
+\section{Пункт}
+text (\ref{alphabeta})
+
+\section{Пункт}
+
+\newpage
+\chapter[Глава \thechapter. Название]{Название}
+\section{Пункт}
+\section{Пункт}
+
+\newpage
+\chapter[Глава \thechapter. Название]{Название}
+\section{Пункт}
+\section{Пункт}
+
+\newpage
+\conclusion
+
+Текст заключения.
+
+\newpage
+\centeredrefname
+\clearpage
+\addcontentsline{toc}{chapter}{Список использованных источников}
+\begin{thebibliography}{99}
+\bibitem{book3} Author Book3
+\bibitem{book1} Author Book1
+\bibitem{book2} Author Book2
+\end{thebibliography}
+
+\newpage
+\applications
+
+Текст приложений.
+
+\end{document}
