@@ -1,5 +1,6 @@
 % !TEX program = xelatex
 \documentclass{timcw}
+\usepackage{url}
 
 % Тема курсового проекта
 \cwtopic{Методы ограничения интенсивности запросов и затрат ИИ-агента} 
@@ -38,25 +39,14 @@
 
 \newpage
 \chapter[Глава \thechapter. Теоретическая часть]{Теоретическая часть}
-Text \cite{book1}.
+В данной главе рассмотрены алгоритмы ограничения интенсивности
+запросов --- токен-бакет, скользящее окно, вероятностная структура
+Count-Min Sketch и механизмы обнаружения зацикливания.
 
-Текст текст \( \int_a^b f(x)\,dx. \)
-\[
-\int_a^b f(x)\,dx.
-\]
-
-\section{Пункт}
-\begin{equation}\label{integral}
-  \int_{a}^b \sin x\,dx
-\end{equation}
-\begin{equation}\label{summa}
-  \sum\limits_{i=1}^n x_i
-\end{equation}
-\begin{equation}\label{alphabeta}
-  \alpha + \beta
-\end{equation}
-
-\section{Пункт}
+\section{Токен-бакет}
+\section{Скользящее окно}
+\section{Count-Min Sketch}
+\section{Защита от зацикливания}
 
 \newpage
 \chapter[Глава \thechapter. Практическая часть]{Практическая часть}
@@ -91,6 +81,11 @@ text (\ref{alphabeta})
 Recommendation ITU-T Y.1221 (06/2010) /
 International Telecommunication Union, Telecommunication Standardization Sector.~---
 Женева : ITU, 2010.~--- 31~с.
+\bibitem{vercel2026ratelimit}
+Rate limiting strategies for APIs: when each algorithm fits : [сайт] /
+Vercel.~--- 2026.~--- 13 июля.~---
+URL: \url{https://vercel.com/i/rate-limiting-algorithms}
+(дата обращения: 18.11.2026).~--- Текст : электронный.
 \end{thebibliography}
 
 \newpage
