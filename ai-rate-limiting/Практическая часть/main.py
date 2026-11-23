@@ -1,21 +1,45 @@
-init_cms(epsilon=0.01, delta=0.05)
-agent_id = "agent_007"
+import time
+from token_bucket import token_bucket
+from loop_detector import loop_detector
+from count_min_sketch import init_cms, cms_add, cms_estimate
 
-allowed = 0
-blocked_rate = 0
-blocked_loop = 0
+def run_simulation():
+    # Инициализация CMS
+    init_cms(epsilon=0.01, delta=0.05)
+    
+    agent_id = "agent_007"
+    
+    allowed = 0
+    blocked_rate = 0
+    blocked_loop = 0
 
-for i in range(20):
-    if not allow_request(rate=2.0, capacity=5.0):
-        blocked_rate += 1
-        continue
+    print("Старт симуляции...")
+    
+    for i in range(20):
+        # 1. Проверка Rate Limit
+        if not token_bucket(rate=10.0, capacity=20.0):
+            blocked_rate += 1
+            print(f"Запрос {i+1}: Rate limit")
+            continue
+            
+        # 2. Проверка на зацикливание
+        if loop_detector("search_api", "query='weather'", max_repeats=3, window_seconds=10.0):
+            blocked_loop += 1
+            print(f"Запрос {i+1}: Loop Detected")
+            continue
+            
+        # 3. Успешный запрос
+        allowed += 1
+        cms_add(agent_id)
+        print(f"Запрос {i+1}: OK")
         
-    if is_looping("search_api", "query='weather'", max_repeats=3, window_seconds=10.0):
-        blocked_loop += 1
-        continue
-        
-    allowed += 1
-    cms_add(agent_id)
-    time.sleep(0.2)
+        time.sleep(0.2)
 
-print(f"Разрешено: {allowed}, Заблокировано rate: {blocked_rate}, Заблокировано loop: {blocked_loop}")
+    print("-" * 30)
+    print(f"Разрешено: {allowed}")
+    print(f"Заблокировано rate: {blocked_rate}")
+    print(f"Заблокировано loop: {blocked_loop}")
+    print(f"Итоговый расход (CMS): {cms_estimate(agent_id)}")
+
+if __name__ == "__main__":
+    run_simulation()

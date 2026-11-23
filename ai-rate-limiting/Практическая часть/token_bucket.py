@@ -6,7 +6,7 @@ bucket_state = {
     "last_refill": time.monotonic()
 }
 
-def allow_request(rate: float, capacity: float, cost: float = 1.0) -> bool:
+def token_bucket(rate: float, capacity: float, cost: float = 1.0) -> bool:
     now = time.monotonic()
     elapsed = now - bucket_state["last_refill"]
     

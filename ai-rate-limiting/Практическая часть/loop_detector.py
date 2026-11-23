@@ -1,8 +1,9 @@
 import hashlib
+import time
 
 loop_history = {}
 
-def is_looping(tool_name: str, args: str, max_repeats: int, window_seconds: float) -> bool:
+def loop_detector(tool_name: str, args: str, max_repeats: int, window_seconds: float) -> bool:
     now = time.monotonic()
     fp = hashlib.md5(f"{tool_name}:{args}".encode()).hexdigest()
     
