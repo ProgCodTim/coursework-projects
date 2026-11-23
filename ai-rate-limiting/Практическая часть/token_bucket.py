@@ -17,3 +17,7 @@ def token_bucket(rate: float, capacity: float, cost: float = 1.0) -> bool:
         bucket_state["tokens"] -= cost
         return True
     return False
+
+def reset_bucket(initial_tokens: float = 5.0):
+    bucket_state["tokens"] = initial_tokens
+    bucket_state["last_refill"] = time.monotonic()

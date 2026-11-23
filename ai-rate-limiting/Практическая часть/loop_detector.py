@@ -5,8 +5,7 @@ loop_history = {}
 
 def loop_detector(tool_name: str, args: str, max_repeats: int, window_seconds: float) -> bool:
     now = time.monotonic()
-    fp = hashlib.md5(f"{tool_name}:{args}".encode()).hexdigest()
-    
+    fp = hashlib.md5(f"{tool_name}:{args}".encode()).hexdigest()   
     if fp not in loop_history:
         loop_history[fp] = []
         
@@ -18,3 +17,6 @@ def loop_detector(tool_name: str, args: str, max_repeats: int, window_seconds: f
     if len(loop_history[fp]) > max_repeats:
         return True
     return False
+
+def reset_loop_history():
+    loop_history.clear()
