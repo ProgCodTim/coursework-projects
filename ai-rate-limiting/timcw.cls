@@ -6,6 +6,7 @@
 \ProvidesClass{timcw}[2026/11/06 v1.0 Class for course work]
 \LoadClass[14pt]{extreport}
 \RequirePackage[a4paper, left=30mm, right=10mm, top=20mm, bottom=25mm]{geometry}
+\RequirePackage{url}
 
 % Проверка движка и предупреждение
 \ifx\XeTeXversion\undefined
