@@ -4,6 +4,7 @@
 \urlstyle{rm}
 \usepackage{tikz}
 \usetikzlibrary{positioning, arrows.meta, calc}
+\usetikzlibrary{shapes.geometric, positioning, arrows.meta}
 
 % Тема курсового проекта
 \cwtopic{Методы ограничения интенсивности запросов и затрат ИИ-агента} 
@@ -482,6 +483,100 @@ Count-Min Sketch учитывает расходы с фиксированным
 циклов при низком темпе (Loop Detector).
 
 \section{Блок-схема обработки запроса ИИ-агента}
+На основе описанной в разделе~2.1 архитектуры была 
+построена блок-схема алгоритма обработки одного запроса. 
+Алгоритм реализует последовательную проверку двух 
+независимых механизмов защиты. Сначала запрос проходит 
+проверку на соответствие лимиту интенсивности 
+(токен-бакет). Если токенов достаточно, они списываются, 
+и управление передаётся детектору зацикливания. 
+Если бакет пуст, запрос немедленно отклоняется с кодом 
+ошибки 429 (Too Many Requests).
+
+На втором этапе вычисляется отпечаток вызова и проверяется 
+история его повторений в скользящем окне. Если число 
+повторов превышает заданный порог \(N\), запрос 
+блокируется. В случае успешного прохождения обеих 
+проверок запрос учитывается в структуре Count-Min Sketch 
+(как израсходованный бюджет) и передаётся на исполнение. 
+Блок-схема алгоритма приведена на рисунке~\ref{fig:flowchart}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    node distance=8mm and 15mm,
+    font=\small,
+    startstop/.style={rectangle, rounded corners=10pt, draw, 
+        minimum width=40mm, minimum height=10mm, align=center},
+    io/.style={trapezium, trapezium left angle=70, trapezium right angle=110, 
+        draw, minimum width=40mm, minimum height=10mm, align=center},
+    process/.style={rectangle, draw, minimum width=40mm, 
+        minimum height=10mm, align=center},
+    decision/.style={diamond, draw, aspect=2, minimum width=35mm, 
+        minimum height=12mm, align=center, inner sep=1pt},
+    block/.style={rectangle, draw, fill=red!10, minimum width=35mm, 
+        minimum height=10mm, align=center},
+    arrow/.style={-{Latex[length=2mm]}, thick}
+]
+
+% Начало
+\node[startstop] (start) {Начало: входящий запрос};
+% Проверка Rate Limit
+\node[decision, below=of start] (rate) {Токены в бакете \(\ge\) 1?};
+% Блок Rate Limit
+\node[block, right=of rate] (block_rate) {Блок: код 429};
+
+% Процесс списания токена
+\node[process, below=of rate] (dec_rate) {Списать токен из бакета};
+
+% Проверка Loop Detector
+\node[decision, below=of dec_rate] (loop) {Повторов > \(N\) в окне \(T\)?};
+% Блок Loop
+\node[block, right=of loop] (block_loop) {Блок: Loop Detected};
+
+% Процесс обновления окна
+\node[process, below=of loop] (upd_loop) {Добавить метку времени в окно};
+
+% Процесс CMS
+\node[process, below=of upd_loop] (cms) {\texttt{cms\_add(agent\_id)}};
+
+% Выполнение
+\node[process, below=of cms] (exec) {Выполнить запрос (OK)};
+
+% Конец
+\node[startstop, below=of exec] (end) {Конец};
+
+% Соединения
+\draw[arrow] (start) -- (rate);
+\draw[arrow] (rate) -- node[above, font=\scriptsize]{Да} (dec_rate);
+\draw[arrow] (rate) -- node[above, font=\scriptsize]{Нет} (block_rate);
+
+\draw[arrow] (dec_rate) -- (loop);
+\draw[arrow] (loop) -- node[above, font=\scriptsize]{Нет} (upd_loop);
+\draw[arrow] (loop) -- node[above, font=\scriptsize]{Да} (block_loop);
+
+\draw[arrow] (upd_loop) -- (cms);
+\draw[arrow] (cms) -- (exec);
+\draw[arrow] (exec) -- (end);
+
+% Стрелки от блоков к концу (обход сбоку)
+\draw[arrow, dashed] (block_rate.south) |- (end.east);
+\draw[arrow, dashed] (block_loop.south) |- (end.east);
+
+\end{tikzpicture}
+\caption{Блок-схема алгоритма обработки запроса ИИ-агента}
+\label{fig:flowchart}
+\end{figure}
+
+Как видно из блок-схемы, проверки выполняются строго 
+последовательно. Это обеспечивает важное свойство: 
+если запрос отклонён на этапе Rate Limit, он не 
+тратит ресурсы на вычисление хеша для детектора 
+зацикливания. Аналогично, если запрос заблокирован 
+детектором, он не учитывается в Count-Min Sketch, 
+так как фактически не был выполнен и не израсходовал 
+бюджет. Такая логика гарантирует, что счётчики 
+отражают только реально разрешённые вызовы.
 
 \section{Интерфейс и визуализация результатов}
 Так как решение представляет собой программный 
