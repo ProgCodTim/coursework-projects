@@ -4,7 +4,6 @@
 \urlstyle{rm}
 \usepackage{tikz}
 \usetikzlibrary{positioning, arrows.meta, calc}
-\usetikzlibrary{shapes.geometric, positioning, arrows.meta}
 
 % Тема курсового проекта
 \cwtopic{Методы ограничения интенсивности запросов и затрат ИИ-агента} 
@@ -91,10 +90,9 @@ Count-Min Sketch и механизмы обнаружения зациклива
 Из формулы видно, что алгоритм имеет два ключевых 
 параметра. Параметр \(R\) определяет долгосрочную среднюю 
 скорость запросов: если агент стабильно генерирует запросы 
-быстрее, чем \(R\) токенов в секунду, ведро в конечном 
-итоге опустеет. Параметр \(B\) ограничивает максимальный 
-размер всплеска: даже если агент долго не отправлял 
-запросы и накопил полное ведро, он может единовременно 
+быстрее, чем \(R\) токенов в секунду, ведро опустеет. 
+Параметр \(B\) ограничивает максимальный 
+размер всплеска: агент может единовременно 
 отправить не более \(B\) запросов.
 
 \textbf{Пример работы.} Пусть ёмкость ведра \(B=10\), а 
@@ -117,9 +115,8 @@ Count-Min Sketch и механизмы обнаружения зациклива
 неравномерно: выполнять серию быстрых вызовов 
 инструментов, а затем делать паузу на обработку результата.
 
-В контексте поставленной задачи токен-бакет решает 
-проблему перерасхода бюджета при высокой интенсивности 
-запросов, однако он не спасает от ситуации, когда агент 
+Токен-бакет решает проблему перерасхода бюджета при высокой интенсивности 
+запросов, но не спасает от ситуации, когда агент 
 делает редкие, но бесконечные вызовы. Для этого требуется 
 дополнительный механизм защиты от зацикливания, который 
 будет рассмотрен в разделе~1.4.
@@ -128,14 +125,14 @@ Count-Min Sketch и механизмы обнаружения зациклива
 Существует два подхода к ограничению запросов на основе 
 временных интервалов: фиксированное и скользящее окно. 
 В случае фиксированного окна время разбивается на равные 
-промежутки (например, минуты), и для каждого промежутка 
-ведется отдельный счётчик. Проблема фиксированного окна 
-заключается в том, что на границе двух окон можно 
-пропустить двойной объём запросов. Например, если лимит 
-составляет 100 запросов в минуту, агент может отправить 
-100 запросов в конце одной минуты и ещё 100 в начале 
-следующей, итого 200 запросов за короткий промежуток. 
-Скользящее окно решает эту проблему, так как интервал 
+промежутки, и для каждого промежутка ведется отдельный 
+счётчик. Проблема фиксированного окна заключается в 
+том, что на границе двух окон можно пропустить двойной 
+объём запросов. Например, если лимит составляет 100 
+запросов в минуту, агент может отправить 100 запросов 
+в конце одной минуты и ещё 100 в начале следующей, 
+итого 200 запросов за короткий промежуток. Скользящее 
+окно решает эту проблему, так как интервал 
 времени не привязан к календарным границам, а «скользит» 
 вместе с текущим моментом \cite{vercel2026ratelimit}.
 
@@ -170,9 +167,9 @@ Count-Min Sketch и механизмы обнаружения зациклива
 предыдущем окне, \(t_{\text{now}}\) -- текущее 
 время, \(t_{\text{start}}\) -- начало текущего 
 окна, \(T_{\text{window}}\) -- длина окна. Данный подход 
-требует всего \(O(1)\) памяти (два числа на пользователя), 
-но допускает небольшую погрешность, предполагая, что 
-запросы в предыдущем окне были распределены равномерно.
+требует всего \(O(1)\) памяти, но допускает погрешность, 
+предполагая, что запросы в предыдущем окне были 
+распределены равномерно.
 
 Сравнение двух подходов приведено в 
 таблице~\ref{tab:sliding_window_comparison}.
@@ -201,10 +198,10 @@ counter}
 \end{tabularx}
 \end{table}
 
-В рамках данной работы для защиты от 
-зацикливания (раздел 1.4) будет 
+В рамках данной работы для защиты от зацикливания 
+(раздел 1.4) будет 
 использован \textbf{sliding window log}, поскольку для 
-детектора петель важна точность: мы не можем пропустить 
+детектора зацикливания важна точность: мы не можем пропустить 
 лишний повтор, даже если он приходится на границу окон. 
 Расход памяти \(O(N)\) в данном случае приемлем, так как 
 окно времени и лимит повторов невелики.
@@ -232,7 +229,7 @@ Count-Min Sketch используется для приближенного
   w = \left\lceil \frac{e}{\varepsilon} \right\rceil, \qquad
   d = \left\lceil \ln\left(\frac{1}{\delta}\right) \right\rceil,
 \end{equation}
-где \(w\) --- ширина матрицы, \(d\) --- число 
+где \(w\) -- ширина матрицы, \(d\) -- число 
 хеш-функций \cite{cormode2005cms}.
 
 \textbf{Алгоритм работы.} Count-Min Sketch поддерживает 
@@ -320,11 +317,11 @@ Count-Min Sketch используется для приближенного
     \item Вычислить 
     отпечаток \(fp = \text{md5}(\text{tool\_name} : \text{args})\);
     \item Извлечь из словаря список меток 
-    для \(fp\) (если его нет --- создать пустой);
+    для \(fp\) (если его нет -- создать пустой);
     \item Удалить из списка все метки, которые старше \(T\) секунд;
     \item Если после очистки длина списка больше \(N\), 
           запрос блокируется;
-    \item Иначе --- добавить текущую метку в список и 
+    \item Иначе -- добавить текущую метку в список и 
           разрешить выполнение запроса.
 \end{enumerate}
 
@@ -344,7 +341,7 @@ Count-Min Sketch используется для приближенного
 определяют чувствительность детектора. Слишком маленькие 
 значения приводят к ложным срабатываниям (агент легитимно 
 повторяет запрос, например, при постраничной загрузке 
-данных), слишком большие --- пропускают зацикливание. 
+данных), слишком большие -- пропускают зацикливание. 
 В данной работе выбраны \(N=3\) и \(T=10\)~с, что 
 соответствует типичным сценариям работы ИИ-агентов 
 и обеспечивает баланс между чувствительностью и 
@@ -503,67 +500,7 @@ Count-Min Sketch учитывает расходы с фиксированным
 
 \begin{figure}[h]
 \centering
-\begin{tikzpicture}[
-    node distance=8mm and 15mm,
-    font=\small,
-    startstop/.style={rectangle, rounded corners=10pt, draw, 
-        minimum width=40mm, minimum height=10mm, align=center},
-    io/.style={trapezium, trapezium left angle=70, trapezium right angle=110, 
-        draw, minimum width=40mm, minimum height=10mm, align=center},
-    process/.style={rectangle, draw, minimum width=40mm, 
-        minimum height=10mm, align=center},
-    decision/.style={diamond, draw, aspect=2, minimum width=35mm, 
-        minimum height=12mm, align=center, inner sep=1pt},
-    block/.style={rectangle, draw, fill=red!10, minimum width=35mm, 
-        minimum height=10mm, align=center},
-    arrow/.style={-{Latex[length=2mm]}, thick}
-]
-
-% Начало
-\node[startstop] (start) {Начало: входящий запрос};
-% Проверка Rate Limit
-\node[decision, below=of start] (rate) {Токены в бакете \(\ge\) 1?};
-% Блок Rate Limit
-\node[block, right=of rate] (block_rate) {Блок: код 429};
-
-% Процесс списания токена
-\node[process, below=of rate] (dec_rate) {Списать токен из бакета};
-
-% Проверка Loop Detector
-\node[decision, below=of dec_rate] (loop) {Повторов > \(N\) в окне \(T\)?};
-% Блок Loop
-\node[block, right=of loop] (block_loop) {Блок: Loop Detected};
-
-% Процесс обновления окна
-\node[process, below=of loop] (upd_loop) {Добавить метку времени в окно};
-
-% Процесс CMS
-\node[process, below=of upd_loop] (cms) {\texttt{cms\_add(agent\_id)}};
-
-% Выполнение
-\node[process, below=of cms] (exec) {Выполнить запрос (OK)};
-
-% Конец
-\node[startstop, below=of exec] (end) {Конец};
-
-% Соединения
-\draw[arrow] (start) -- (rate);
-\draw[arrow] (rate) -- node[above, font=\scriptsize]{Да} (dec_rate);
-\draw[arrow] (rate) -- node[above, font=\scriptsize]{Нет} (block_rate);
-
-\draw[arrow] (dec_rate) -- (loop);
-\draw[arrow] (loop) -- node[above, font=\scriptsize]{Нет} (upd_loop);
-\draw[arrow] (loop) -- node[above, font=\scriptsize]{Да} (block_loop);
-
-\draw[arrow] (upd_loop) -- (cms);
-\draw[arrow] (cms) -- (exec);
-\draw[arrow] (exec) -- (end);
-
-% Стрелки от блоков к концу (обход сбоку)
-\draw[arrow, dashed] (block_rate.south) |- (end.east);
-\draw[arrow, dashed] (block_loop.south) |- (end.east);
-
-\end{tikzpicture}
+\includegraphics[width=0.7\textwidth]{block_schema.png}
 \caption{Блок-схема алгоритма обработки запроса ИИ-агента}
 \label{fig:flowchart}
 \end{figure}
@@ -789,6 +726,41 @@ URL: \url{https://arxiv.org/abs/2605.28282}
 Saleem, U. A Comparative Survey of API Rate-Limiting Algorithms: Token Bucket, Leaky Bucket, and Sliding Window / U. Saleem.~-- Text : electronic.~-- 2026.~-- 
 URL: \url{https://doi.org/10.21203/rs.3.rs-10948293/v1} 
 (дата обращения: 21.11.2026).
+
+\bibitem{manoharan2024api}
+Manoharan, M. API Rate Limiting Mechanisms in SaaS Applications: 
+A Systematic Analysis of DDoS Protection Strategies / M. Manoharan // 
+International Journal of Scientific Research in Computer Science, 
+Engineering and Information Technology.~-- 2024.~-- 
+Vol. 10, Issue 6.~-- P. 1787--1798.~-- 
+URL: \url{https://doi.org/10.32628/CSEIT241061223} 
+(дата обращения: 29.11.2026).~-- Текст : электронный.
+
+\bibitem{cormode2017sketching}
+Cormode, G. Data Sketching / G. Cormode // 
+Communications of the ACM.~-- 2017.~-- 
+Vol. 60, no. 9.~-- P. 48--59.~-- 
+DOI: \url{https://doi.org/10.1145/3080008}.
+
+\bibitem{cai2018bayesian}
+Cai, D. A Bayesian Nonparametric View on Count-Min Sketch / 
+D. Cai, M. Mitzenmacher, R. P. Adams // 
+Advances in Neural Information Processing Systems (NeurIPS).~-- 2018.~-- 
+Vol. 31.~-- P. 32.
+
+\bibitem{hou2026infinite}
+Hou, X. When Agents Do Not Stop: Uncovering Infinite Agentic 
+Loops in LLM Agents / X. Hou, S. Wang, Y. Zhao, H. Wang.~-- 
+Text : electronic.~-- 2026.~-- 
+URL: \url{https://arxiv.org/abs/2607.01641} 
+(дата обращения: 29.11.2026).~-- Текст : электронный.
+
+\bibitem{george2026futile}
+George, F. Unsupervised Approaches to Futile Cycle Detection 
+in AI Agents / F. George, K. Ray, H. Kumar [et al.] // 
+Proceedings of the 2026 IEEE/ACM 48th International Conference 
+on Software Engineering (ICSE-Companion '26).~-- Rio de Janeiro, Brazil : ACM, 2026.~-- 
+P. 470--472.~-- DOI: \url{https://doi.org/10.1145/3774748.3795682}.
 
 \end{thebibliography}
 
