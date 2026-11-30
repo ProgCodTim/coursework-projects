@@ -4,6 +4,7 @@
 \urlstyle{rm}
 \usepackage{tikz}
 \usetikzlibrary{positioning, arrows.meta, calc}
+\usepackage{amsmath}
 
 % Тема курсового проекта
 \cwtopic{Методы ограничения интенсивности запросов и затрат ИИ-агента} 
@@ -264,23 +265,14 @@ Count-Min Sketch используется для приближенного
     \end{equation}
 \end{enumerate}
 
-\textbf{Почему берётся минимум?} Из-за коллизий (когда 
-хеш-функции разных ключей указывают на одну и ту же 
-ячейку) счётчики могут только 
-необоснованно \textit{увеличиваться}. Они никогда не 
-уменьшаются ниже истинного значения. Следовательно, 
-минимум по строкам даёт наиболее точную оценку — это 
-наименьшее возможное значение, которое не может быть 
-меньше истинной частоты.
-
 \textbf{Пример работы.} Рассмотрим 
-матрицу \(3 \times 5\) (три строки, пять столбцов). Пусть 
+матрицу \(3 \times 5\) -- три строки, пять столбцов. Пусть 
 хеш-функции для ключа «agent\_007» выдают 
 столбцы 2, 4 и 1. В строках 1, 2 и 3 счётчики в этих 
 столбцах имеют значения 5, 7 и 5 соответственно. Тогда 
 оценка частоты для «agent\_007» будет 
 равна \(\min(5, 7, 5) = 5\). Если в столбце 2 первой 
-строки был «виноват» другой ключ (коллизия), то минимум 
+строки был «виноват» другой ключ, то минимум 
 по трём строкам нивелирует это завышение.
 
 \textbf{Погрешность.} Count-Min Sketch даёт оценку 
@@ -293,12 +285,12 @@ Count-Min Sketch используется для приближенного
 хранения словарей.
 
 \textbf{Ограничения.} Данная структура не позволяет 
-удалять элементы (счётчики нельзя уменьшать) и не 
+удалять элементы, т.к. счётчики нельзя уменьшать, и не 
 хранит сами ключи. Для учёта расходов ИИ-агентов это 
 не является проблемой, так как бюджет только 
 расходуется, и операция вычитания нам не нужна. Стоит 
 отметить, что классический Count-Min Sketch даёт 
-только точечную оценку (point estimate). В 
+только точечную оценку. В 
 работе \cite{cai2018bayesian} авторы предлагают 
 байесовский непараметрический взгляд на CMS, 
 позволяющий получить апостериорное распределение 
@@ -322,21 +314,20 @@ IAL возникают из-за взаимодействия логики аг�
 В основе механизма защиты от зацикливания реализуется 
 отслеживание "отпечатков" вызовов в скользящем
 окне. Отпечаток -- это MD5-хеш, вычисленный 
-от имени инструмента и его аргументов: \texttt{md5(tool\_name : args)}. 
+от имени инструмента и его аргументов: \texttt|md5(tool\_name : args)|. 
 Если один и тот же отпечаток повторяется больше \(N\) раз 
 за \(T\) секунд -- необходима блокировка.
 
 \textbf{Почему используется хеш, а не сами аргументы?} 
 Аргументы вызова инструмента могут быть длинными (например, 
 содержать полный текст запроса или большой JSON-объект). 
-Хранение их в исходном виде привело бы к неоправданному 
+Хранение их в исходном виде привело бы к сильному 
 расходу памяти. MD5-хеш занимает фиксированные 16 байт 
-(32 символа в шестнадцатеричной записи) независимо от 
-длины входных данных, что позволяет эффективно хранить 
-историю вызовов в оперативной памяти.
+независимо от длины входных данных, что позволяет 
+эффективно хранить историю вызовов в оперативной памяти.
 
 \textbf{Алгоритм работы.} Для каждого отпечатка в словаре 
-\texttt{loop\_history} хранится список временных меток 
+\texttt|loop\_history| хранится список временных меток 
 (используется структура sliding window log, описанная 
 в разделе~1.2). При поступлении нового запроса алгоритм 
 выполняет следующие шаги:
@@ -344,7 +335,7 @@ IAL возникают из-за взаимодействия логики аг�
     \item Вычислить 
     отпечаток \(fp = \text{md5}(\text{tool\_name} : \text{args})\);
     \item Извлечь из словаря список меток 
-    для \(fp\) (если его нет -- создать пустой);
+    для \(fp\). Если его нет -- создать пустой;
     \item Удалить из списка все метки, которые старше \(T\) секунд;
     \item Если после очистки длина списка больше \(N\), 
           запрос блокируется;
@@ -353,11 +344,11 @@ IAL возникают из-за взаимодействия логики аг�
 \end{enumerate}
 
 \textbf{Ограничение механизма.} Данный подход 
-эффективно обнаруживает прямые повторы (один и тот же 
-инструмент с одними и теми же аргументами). Однако он 
+эффективно обнаруживает прямые повторы -- один и тот же 
+инструмент с одними и теми же аргументами. Однако он 
 не отслеживает циклические цепочки, когда агент 
 чередует разные вызовы, например: 
-A→B→C→A→B→CA→B→C→A→B→C. Каждый отпечаток в такой 
+A-B-C-A-B-CA-B-C-A-B-C. Каждый отпечаток в такой 
 цепочке встречается реже порога NN, поэтому детектор 
 не срабатывает, хотя агент фактически зациклен. Более 
 того, современные исследования \cite{george2026futile} 
@@ -365,9 +356,9 @@ A→B→C→A→B→CA→B→C→A→B→C. Каждый отпечаток в �
 где повторные вызовы ведут к прогрессу, и бесполезные, 
 которые только расходуют бюджет. Более сложные 
 детекторы анализируют структуру графа вызовов или 
-семантическую схожесть ответов (что позволяет достичь 
-F1-меры 0.72), но это выходит за рамки данной работы 
-и может быть направлением для развития системы.
+семантическую схожесть ответов, но это выходит за 
+рамки данной работы и может быть направлением для 
+развития системы.
 
 \textbf{Выбор параметров.} Порог \(N\) и окно \(T\) 
 определяют чувствительность детектора. Слишком маленькие 
@@ -402,7 +393,7 @@ Count-Min Sketch учитывает расходы с фиксированным
 Для достижения поставленной цели были решены следующие задачи:
 \begin{itemize}
     \item спроектирована архитектура программного 
-    модуля (middleware), состоящего из четырёх независимых 
+    модуля, состоящего из четырёх независимых 
     компонентов: токен-бакета, детектора зацикливания, 
     Count-Min Sketch и оркестратора;
     \item разработана блок-схема обработки запроса, 
@@ -421,7 +412,7 @@ Count-Min Sketch учитывает расходы с фиксированным
 отсутствие графического интерфейса и приведён формат вывода 
 результатов. Раздел 2.4 содержит результаты моделирования 
 нагрузки для трёх сценариев, а раздел 2.5 — оценку точности 
-и накладных расходов. В завершение приведены выводы по главе.
+и накладных расходов.
 
 \section{Архитектура и структура программного решения}
 Программное решение построено по принципу middleware:
@@ -433,24 +424,24 @@ Count-Min Sketch учитывает расходы с фиксированным
 
 Решение состоит из четырёх модулей:
 \begin{enumerate}
-    \item \texttt{token\_bucket.py} -- реализация
+    \item \texttt|token\_bucket.py| -- реализация
     алгоритма токен-бакета. Ограничивает интенсивность
     запросов: если бакет пуст, запрос отклоняется.
     Сложность одной проверки -- \(O(1)\);
-    \item \texttt{loop\_detector.py} -- детектор
+    \item \texttt|loop\_detector.py| -- детектор
     зацикливания на основе скользящего окна
     (sliding window log). Хранит временные метки
     вызовов для каждого отпечатка и блокирует запрос,
     если число повторов в окне превышает \(N\).
     Сложность -- \(O(k)\), где \(k\) -- число меток
     в окне;
-    \item \texttt{count\_min\_sketch.py} --
+    \item \texttt|count\_min\_sketch.py| --
     вероятностная структура для учёта расходов.
     Позволяет оценивать суммарное число вызовов
     каждого агента при фиксированном объёме памяти.
     Сложность -- \(O(d)\), где \(d\) -- число
     хеш-функций;
-    \item \texttt{main.py} -- оркестратор,
+    \item \texttt|main.py| -- оркестратор,
     реализующий последовательность проверок
     и собирающий статистику по сценариям.
 \end{enumerate}
@@ -473,9 +464,9 @@ Count-Min Sketch учитывает расходы с фиксированным
 ]
 % левая колонка — основной поток
 \node[box] (req) {Запрос агента};
-\node[box, below=of req] (tb)  {\texttt{token\_bucket}};
-\node[box, below=of tb]  (ld)  {\texttt{loop\_detector}};
-\node[box, below=of ld]  (cms) {\texttt{cms\_add}};
+\node[box, below=of req] (tb)  {\texttt|token\_bucket|};
+\node[box, below=of tb]  (ld)  {\texttt|loop\_detector|};
+\node[box, below=of ld]  (cms) {\texttt|cms\_add|};
 \node[box, below=of cms] (resp){Ответ агенту};
 
 % правая колонка — блокировки
@@ -565,15 +556,15 @@ Count-Min Sketch учитывает расходы с фиксированным
 архитектуры была проведена симуляция поведения 
 ИИ-агента, который попадает в бесконечный цикл 
 и совершает повторяющиеся вызовы инструмента
-\texttt{search\_api}. Рассмотрены три сценария:
+\texttt|search\_api|. Рассмотрены три сценария:
 \begin{enumerate}
-    \item \textbf{Низкий лимит} (\texttt{rate=2}, \texttt{capacity=5}):
+    \item \textbf{Низкий лимит} (\texttt|rate=2|, \texttt|capacity=5|):
     частотный лимит заведомо ниже темпа запросов, поэтому
     ожидается доминирование блокировок со стороны Rate Limit;
-    \item \textbf{Высокий лимит} (\texttt{rate=10}, \texttt{capacity=20}):
+    \item \textbf{Высокий лимит} (\texttt|rate=10|, \texttt|capacity=20|):
     частотный лимит не является узким местом, и основную
     защиту должен обеспечить детектор зацикливания;
-    \item \textbf{Всплеск} (\texttt{rate=10}, \texttt{capacity=20},
+    \item \textbf{Всплеск} (\texttt|rate=10|, \texttt|capacity=20|,
     без паузы между запросами): имитирует кратковременный
     всплеск активности, при котором детектор зацикливания
     не успевает сработать, и нагрузку сдерживает только
@@ -628,7 +619,7 @@ Count-Min Sketch фиксированы (\(\varepsilon=0.01\),
 \subsection{Точность Count-Min Sketch}
 Для проверки точности учёта был проведён эксперимент:
 агент совершил \(N=1000\) вызовов, после чего оценка
-\verb|cms_estimate| сравнивалась с истинным числом
+\texttt|cms_estimate| сравнивалась с истинным числом
 вызовов. Параметры структуры варьировались:
 \(\varepsilon \in \{0.01, 0.05\}\), \(\delta \in \{0.05, 0.01\}\).
 Результаты приведены в таблице~\ref{tab:cms_accuracy}.
@@ -682,25 +673,25 @@ Count-Min Sketch фиксированы (\(\varepsilon=0.01\),
 \hline
 Операция & Среднее время, мкс & Сложность \\
 \hline
-\texttt{token\_bucket} & 3.87--13.20 & \(O(1)\) \\
+\texttt|token\_bucket| & 3.87--13.20 & \(O(1)\) \\
 \hline
-\texttt{loop\_detector} & 8.23--34.82 & \(O(k)\), \(k\) -- меток в окне \\
+\texttt|loop\_detector| & 8.23--34.82 & \(O(k)\), \(k\) -- меток в окне \\
 \hline
-\texttt{cms\_add} & 36.97--101.58 & \(O(d)\) хешей MD5 \\
+\texttt|cms\_add| & 36.97--101.58 & \(O(d)\) хешей MD5 \\
 \hline
 \end{tabularx}
 \end{table}
 
-Анализ показывает, что \texttt{token\_bucket} --
+Анализ показывает, что \texttt|token\_bucket| --
 самая дешёвая и стабильная операция: её время
 не зависит от числа запросов, что соответствует
 теоретической оценке \(O(1)\). Время
-\texttt{loop\_detector} растёт с числом меток
+\texttt|loop\_detector| растёт с числом меток
 в скользящем окне: во всплеске (где детектор
 почти не вызывается) оно минимально
 (8.23~мкс), а при заполненном окне достигает
 26--35~мкс, что подтверждает оценку \(O(k)\).
-Операция \texttt{cms\_add} -- самая дорогая,
+Операция \texttt|cms\_add| -- самая дорогая,
 поскольку выполняет \(d=3\) MD5-хеша, однако
 её стоимость не зависит от числа запросов
 и определяется только параметрами структуры,
@@ -711,7 +702,7 @@ Count-Min Sketch фиксированы (\(\varepsilon=0.01\),
 программных модуля: токен-бакет, детектор
 зацикливания на основе скользящего окна,
 Count-Min Sketch и оркестрирующий модуль
-\texttt{main}. Проведена симуляция трёх
+\texttt|main|. Проведена симуляция трёх
 сценариев нагрузки, показавшая, что механизмы
 работают согласованно: при низком лимите
 доминирует Rate Limit, при высоком -- детектор
@@ -807,6 +798,196 @@ P. 470--472.~-- DOI: \url{https://doi.org/10.1145/3774748.3795682}.
 \newpage
 \applications
 
-Текст приложений.
+\section{А.1. Модуль \texttt|token\_bucket.py|}
+\begin{verbatim}
+import time
+
+bucket_state = {
+    "tokens": 5.0,
+    "last_refill": time.monotonic()
+}
+
+def token_bucket(rate: float, capacity: float, cost: float = 1.0) -> bool:
+    now = time.monotonic()
+    elapsed = now - bucket_state["last_refill"]
+    bucket_state["tokens"] = min(capacity, bucket_state["tokens"] + elapsed * rate)
+    bucket_state["last_refill"] = now
+    if bucket_state["tokens"] >= cost:
+        bucket_state["tokens"] -= cost
+        return True
+    return False
+
+def reset_bucket(initial_tokens: float = 5.0):
+    bucket_state["tokens"] = initial_tokens
+    bucket_state["last_refill"] = time.monotonic()
+\end{verbatim}
+
+\section{А.2. Модуль \texttt|loop\_detector.py|}
+\begin{verbatim}
+import hashlib
+import time
+
+loop_history = {}
+
+def loop_detector(tool_name: str, args: str, max_repeats: int, window_seconds: float) -> bool:
+    now = time.monotonic()
+    fp = hashlib.md5(f"{tool_name}:{args}".encode()).hexdigest()   
+    if fp not in loop_history:
+        loop_history[fp] = []
+    loop_history[fp] = [t for t in loop_history[fp] if now - t <= window_seconds]
+    loop_history[fp].append(now)
+    if len(loop_history[fp]) > max_repeats:
+        return True
+    return False
+
+def reset_loop_history():
+    loop_history.clear()
+\end{verbatim}
+
+\section{А.3. Модуль \texttt|count\_min\_sketch.py|}
+\begin{verbatim}
+import math
+import hashlib
+
+cms_table = []
+cms_width = 0
+cms_depth = 0
+
+def init_cms(epsilon: float, delta: float):
+    global cms_table, cms_width, cms_depth
+    cms_width = math.ceil(math.e / epsilon)
+    cms_depth = math.ceil(math.log(1 / delta))
+    cms_table = [[0] * cms_width for _ in range(cms_depth)]
+
+def cms_add(item: str, count: float = 1.0):
+    for i in range(cms_depth):
+        h = hashlib.md5(f"{i}:{item}".encode()).hexdigest()
+        col = int(h, 16) % cms_width
+        cms_table[i][col] += count
+
+def cms_estimate(item: str) -> float:
+    min_count = float('inf')
+    for i in range(cms_depth):
+        h = hashlib.md5(f"{i}:{item}".encode()).hexdigest()
+        col = int(h, 16) % cms_width
+        min_count = min(min_count, cms_table[i][col])
+    return min_count
+\end{verbatim}
+
+\subsection*{А.4. Оркестрирующий модуль \texttt|main.py|}
+\begin{verbatim}
+import time
+import statistics
+from token_bucket import token_bucket, reset_bucket
+from loop_detector import loop_detector, reset_loop_history
+from count_min_sketch import init_cms, cms_add, cms_estimate
+
+AGENT_ID = "agent_007"
+TOOL = "search_api"
+ARGS = "query='weather'"
+
+SCENARIOS = [
+    # name,            rate, cap,  max_rep, window, n,  sleep, init_tokens
+    ("Низкий лимит",   2.0,  5.0,  3,       10.0,   20, 0.2,   5.0),
+    ("Высокий лимит", 10.0, 20.0,  3,       10.0,   20, 0.2,   5.0),
+    ("Всплеск",       10.0, 20.0, 100,      10.0,   50, 0.0,  20.0),
+]
+
+
+def run_scenario(name, rate, capacity, max_repeats, window,
+                 n_requests, sleep_s, init_tokens, verbose=False):
+    reset_bucket(initial_tokens=init_tokens)
+    reset_loop_history()
+    init_cms(epsilon=0.01, delta=0.05)
+
+    allowed = blocked_rate = blocked_loop = 0
+    t_rate = t_loop = t_cms = 0.0
+
+    if verbose:
+        print(f"Старт сценария: {name}")
+
+    for i in range(n_requests):
+        # 1. rate limit
+        t0 = time.perf_counter()
+        ok_rate = token_bucket(rate=rate, capacity=capacity)
+        t_rate += time.perf_counter() - t0
+        
+        if not ok_rate:
+            blocked_rate += 1
+            if verbose: print(f"Запрос {i+1:02d}: Rate limit")
+            continue
+
+        # 2. loop detector
+        t0 = time.perf_counter()
+        is_loop = loop_detector(TOOL, ARGS, max_repeats=max_repeats,
+                                window_seconds=window)
+        t_loop += time.perf_counter() - t0
+        
+        if is_loop:
+            blocked_loop += 1
+            if verbose: print(f"Запрос {i+1:02d}: Loop Detected")
+            continue
+
+        # 3. успешный запрос
+        allowed += 1
+        t0 = time.perf_counter()
+        cms_add(AGENT_ID)
+        t_cms += time.perf_counter() - t0
+        
+        if verbose: print(f"Запрос {i+1:02d}: OK")
+        
+        if sleep_s > 0:
+            time.sleep(sleep_s)
+
+    if verbose:
+        print("-" * 30)
+        print(f"Разрешено: {allowed}")
+        print(f"Заблокировано rate: {blocked_rate}")
+        print(f"Заблокировано loop: {blocked_loop}")
+        print(f"Итоговый расход (CMS): {cms_estimate(AGENT_ID)}")
+        print()
+
+    return {
+        "name": name,
+        "allowed": allowed,
+        "blocked_rate": blocked_rate,
+        "blocked_loop": blocked_loop,
+        "cms": cms_estimate(AGENT_ID),
+        "t_rate_us": t_rate / n_requests * 1e6,
+        "t_loop_us": t_loop / n_requests * 1e6,
+        "t_cms_us":  t_cms  / max(allowed, 1) * 1e6,
+    }
+
+
+if __name__ == "__main__":
+    # 1. Демонстрационный прогон для получения лога (Рисунок 1)
+    print("ЛОГ ЗАПРОСОВ (ДЛЯ РИСУНКА 1)")
+    run_scenario("Низкий лимит", 2.0, 5.0, 3, 10.0, 20, 0.2, 5.0, verbose=True)
+    
+    RUNS = 5
+
+    # Однократный прогон — для Рисунка 1 и Приложения Д
+    print("Однократный прогон")
+    results = [run_scenario(*s) for s in SCENARIOS]
+    print(f"{'Сценарий':<16} {'OK':>3} {'Rate':>5} {'Loop':>5} {'CMS':>6} "
+          f"{'t_rate,мкс':>11} {'t_loop,мкс':>11} {'t_cms,мкс':>10}")
+    print("-" * 80)
+    for r in results:
+        print(f"{r['name']:<16} {r['allowed']:>3} {r['blocked_rate']:>5} "
+              f"{r['blocked_loop']:>5} {r['cms']:>6.1f} "
+              f"{r['t_rate_us']:>11.3f} {r['t_loop_us']:>11.3f} "
+              f"{r['t_cms_us']:>10.3f}")
+
+    # Усреднение по 5 прогонам — для таблицы накладных расходов (2.5)
+    print("\n=== Средние по", RUNS, "прогонам ===")
+    runs = [[run_scenario(*s) for s in SCENARIOS] for _ in range(RUNS)]
+    for idx, s in enumerate(SCENARIOS):
+        name = s[0]
+        avg_rate = statistics.mean(r[idx]["t_rate_us"] for r in runs)
+        avg_loop = statistics.mean(r[idx]["t_loop_us"] for r in runs)
+        avg_cms  = statistics.mean(r[idx]["t_cms_us"]  for r in runs)
+        print(f"{name:<16} t_rate={avg_rate:>8.2f}  "
+              f"t_loop={avg_loop:>8.2f}  t_cms={avg_cms:>8.2f}")
+\end{verbatim}
 
 \end{document}

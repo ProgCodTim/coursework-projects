@@ -47,7 +47,7 @@
     Script=Cyrillic
 ]{PT Sans}
 
-\newfontfamily\cyrillicfonttt{Menlo}
+\newfontfamily\cyrillicfonttt{Consolas}
 
 \setdefaultlanguage{russian}
 %\usepackage{timcw}
