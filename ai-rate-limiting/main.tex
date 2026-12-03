@@ -107,10 +107,11 @@ Count-Min Sketch и механизмы обнаружения зациклива
 ведро не накопит запас.
 
 Важно отметить разницу между токен-бакетом и алгоритмом 
-«дырявого ведра» (leaky bucket). Дырявое ведро выравнивает 
-поток запросов, пропуская их строго с постоянной 
-скоростью, тогда как токен-бакет допускает всплески 
-до \(B\) запросов, если они были накоплены в периоды 
+«дырявого ведра» (leaky bucket), концепция которого была 
+предложена Дж.~Тёрнером \cite{turner1986leaky}. Дырявое 
+ведро выравнивает поток запросов, пропуская их строго 
+с постоянной скоростью, тогда как токен-бакет допускает 
+всплески до B запросов, если они были накоплены в периоды 
 простоя \cite{saleem2026survey}. Это свойство делает 
 токен-бакет удобным для ИИ-агентов, которые могут работать 
 неравномерно: выполнять серию быстрых вызовов 
@@ -846,6 +847,12 @@ in AI Agents / F. George, K. Ray, H. Kumar [et al.] //
 Proceedings of the 2026 IEEE/ACM 48th International Conference 
 on Software Engineering (ICSE-Companion '26).~-- Rio de Janeiro, Brazil : ACM, 2026.~-- 
 P. 470--472.~-- DOI: \url{https://doi.org/10.1145/3774748.3795682}.
+
+\bibitem{turner1986leaky}
+Turner, J. S. New Directions in Communications (or Which Way 
+to the Information Age?) / J. S. Turner // IEEE Communications 
+Magazine.~-- 1986.~-- Vol. 24, no. 10.~-- P. 8--15.~-- 
+DOI: \url{https://doi.org/10.1109/MCOM.1986.1093121}.
 
 \end{thebibliography}
 
