@@ -33,9 +33,33 @@
 языковых моделях, автономно вызывают внешние 
 инструменты и API. Когда агент попадает в бесконечный 
 цикл или сталкивается с ошибкой, то может быстро 
-израсходовать бюджет проекта. Поэтому задача 
-ограничения интенсивности запросов и учета расходов 
-является актуальной.
+израсходовать бюджет проекта. 
+
+Актуальность задачи подтверждается как 
+практикой разработки, так и современными 
+исследованиями. Без ограничения интенсивности 
+трафика система уязвима к пиковым нагрузкам, 
+ошибкам клиентов и намеренным атакам, 
+таким как flood и credential stuffing~\cite{demin2026ratelimit}. 
+Для крупных систем эта проблема особенно актуальна: 
+например, в работе \cite{zhou2018overload} 
+описано, как перегрузки в микросервисах WeChat 
+приводили к сбоям, что потребовало разработки 
+специальной системы контроля нагрузки. 
+Эффективность механизмов ограничения частоты 
+подтверждается и исследованиями в смежных 
+областях: например, в работе~\cite{islibaev2026dns} 
+показана устойчивость DNS-службы к нагрузочным 
+атакам за счёт механизма Response Rate Limiting. 
+При этом ИИ-агенты, в отличие от обычных 
+клиентов, могут зацикливаться: в работе~\cite{hou2026infinite} 
+такое поведение выделено в отдельный класс 
+отказов (Infinite Agentic Loops), при котором 
+агент бесконечно вызывает инструменты без 
+продвижения к цели, что приводит к исчерпанию 
+бюджета и отказу в обслуживании. Таким образом, 
+задача ограничения интенсивности запросов 
+и учёта расходов является актуальной.
 
 Цель работы -- реализовать механизмы ограничения 
 интенсивности запросов и учёта расходов ИИ-агента, 
@@ -108,14 +132,34 @@ Count-Min Sketch и механизмы обнаружения зациклива
 
 Важно отметить разницу между токен-бакетом и алгоритмом 
 «дырявого ведра» (leaky bucket), концепция которого была 
-предложена Дж.~Тёрнером \cite{turner1986leaky}. Дырявое 
-ведро выравнивает поток запросов, пропуская их строго 
-с постоянной скоростью, тогда как токен-бакет допускает 
-всплески до B запросов, если они были накоплены в периоды 
-простоя \cite{saleem2026survey}. Это свойство делает 
-токен-бакет удобным для ИИ-агентов, которые могут работать 
-неравномерно: выполнять серию быстрых вызовов 
-инструментов, а затем делать паузу на обработку результата.
+предложена Дж.~Тёрнером \cite{turner1986leaky}. 
+Дырявое ведро выравнивает поток запросов, 
+пропуская их строго с постоянной скоростью, тогда 
+как токен-бакет допускает всплески до BB запросов, 
+если они были накоплены в периоды 
+простоя \cite{demin2026ratelimit, saleem2026survey, medhi2018leaky}. 
+Это свойство делает токен-бакет удобным для 
+ИИ-агентов, которые могут работать неравномерно. 
+На уровне инфраструктуры механизмы ограничения 
+входящего потока также применяются для защиты 
+микросервисов от перегрузок: в работе 
+\cite{park2024topfull} показано, что адаптивное 
+управление частотой запросов на входе позволяет 
+значительно повысить пропускную способность и 
+избежать деградации сервиса при резких всплесках 
+трафика.
+
+В отечественной практике методы ограничения 
+запросов к API также активно исследуются. В 
+частности, в работе \cite{seleznev2025api} 
+рассматривается адаптация алгоритмов rate limiting 
+под различные классы потребителей. В зарубежной 
+практике также существует запрос на систематизацию 
+подходов к ограничению запросов: в работе 
+\cite{serbout2023ratelimit} предложен набор 
+паттернов для внедрения Rate Limiting, который 
+помогает разработчикам выбирать метод, область 
+применения и гранулярность лимитов для их сервиса.
 
 Токен-бакет решает проблему перерасхода бюджета при высокой интенсивности 
 запросов, но не спасает от ситуации, когда агент 
@@ -181,8 +225,18 @@ sliding window обеспечивает оптимальный баланс ме
 предполагая, что запросы в предыдущем окне были 
 распределены равномерно.
 
+На практике выбор между фиксированным и скользящим 
+окном зависит от характера нагрузки: для публичных 
+API с жёсткими SLA предпочтительнее скользящее 
+окно, тогда как для пакетных интеграций допустимо 
+фиксированное \cite{demin2026ratelimit}.
+
 Сравнение двух подходов приведено в 
-таблице~\ref{tab:sliding_window_comparison}.
+таблице~\ref{tab:sliding_window_comparison}. В 
+работе \cite{serbout2023ratelimit} отмечается, что 
+выбор между ними зависит от требований к точности 
+и объёму доступной памяти, а также от характера 
+нагрузки сервиса.
 
 \begin{table}[h]
 \centering
@@ -349,7 +403,7 @@ IAL возникают из-за взаимодействия логики аг�
 инструмент с одними и теми же аргументами. Однако он 
 не отслеживает циклические цепочки, когда агент 
 чередует разные вызовы, например: 
-A-B-C-A-B-CA-B-C-A-B-C. Каждый отпечаток в такой 
+A-B-C-A-B-C-A-B-C-A-B-C. Каждый отпечаток в такой 
 цепочке встречается реже порога NN, поэтому детектор 
 не срабатывает, хотя агент фактически зациклен. Более 
 того, современные исследования \cite{george2026futile} 
@@ -376,7 +430,13 @@ A-B-C-A-B-CA-B-C-A-B-C. Каждый отпечаток в такой
 согласованно: токен-бакет ограничивает частые запросы, 
 Count-Min Sketch учитывает расходы с фиксированным 
 количеством памяти, защита от зацикливания с помощью 
-скользящего окна обнаруживает бесконечные запросы. Во 
+скользящего окна обнаруживает бесконечные запросы. 
+При этом, как показано в обзоре паттернов 
+\cite{serbout2023ratelimit}, выбор конкретного 
+алгоритма и его параметров должен определяться 
+требованиями к масштабируемости, безопасности и 
+надёжности сервиса, что подтверждает 
+обоснованность выбранной в работе архитектуры. Во 
 второй главе эти методы будут реализованы.
 
 \newpage
@@ -780,79 +840,144 @@ Count-Min Sketch требует \(O(d)\) хешей MD5, но
 
 \begin{thebibliography}{99}
 
-\bibitem{ituy1221} Traffic control and congestion control in IP-based networks:
-Recommendation ITU-T Y.1221 (06/2010) /
-International Telecommunication Union, Telecommunication Standardization Sector.~--
-Женева : ITU, 2010.~-- 31~с.
+    \bibitem{seleznev2025api}
+    Селезнев, Р. М. Разработка методов ограничения 
+    запросов к API в зависимости от классов 
+    потребителей / Р. М. Селезнев // Моделирование, 
+    оптимизация и информационные технологии. – 
+    2025. – Т. 13, № 1(48). – DOI 
+    10.26102/2310-6018/2025.48.1.013. – EDN SQNZUZ.
 
-\bibitem{vercel2026ratelimit}
-Rate limiting strategies for APIs: when each algorithm fits : [сайт] /
-Vercel.~-- 2026.~-- 13 июля.~--
-URL: \url{https://vercel.com/i/rate-limiting-algorithms}
-(дата обращения: 18.11.2026).~-- Текст : электронный.
+    \bibitem{demin2026ratelimit}
+    Демин, А. Ю. Rate limiting и защита API от 
+    перегрузки / А. Ю. Демин // Роль традиций и 
+    инноваций в устойчивом развитии современной 
+    науки : сборник статей международной научной 
+    конференции, Тюмень, 29 июля 2026 
+    года. – Санкт-Петербург: Частное 
+    научно-образовательное учреждение дополнительного 
+    профессионального образования Гуманитарный 
+    национальный исследовательский институт 
+    «НАЦРАЗВИТИЕ», 2026. – С. 78-80. – EDN HLZHXS.
 
-\bibitem{hirehi2026ratelimit}
-Rate limiting в API: token bucket и sliding window на практике:
-[сайт] / HireHi.~-- 2026.~-- 27 июня.~--
-URL: \url{https://hirehi.ru/blog/rate-limiting-v-api-algoritmy-token-bucket-i-sliding-window-na-praktike}
-(дата обращения: 21.11.2026).~-- Текст : электронный.
+    \bibitem{islibaev2026dns}
+    Ислибаев, И. В. Исследование устойчивости 
+    DNS-службы Windows server 2025 к нагрузочным 
+    атакам: анализ эффективности механизма Response 
+    Rate Limiting / И. В. Ислибаев, Ю. А. 
+    Прощенко // Международный журнал информационных 
+    технологий и энергоэффективности. – 2026. – Т. 
+    11, № 3(65). – С. 138-150. – EDN QYSOGW.
 
-\bibitem{cormode2005cms}
-Cormode, G. An improved data stream summary: 
-the count-min sketch and its applications / G. Cormode, 
-S. Muthukrishnan // Journal of 
-Algorithms.~-- 2005.~-- Vol. 55, no. 1.~-- P. 58--75.
+    \bibitem{kalyanasundaram2025load}
+    Load Balancer Filter-Based Approach To Enable 
+    Distributed API Rate Limiting / T. 
+    Kalyanasundaram, K. Panchalingam, T. 
+    Jegatheesan [et al.] // Труды Конференции 
+    Открытой инновационной ассоциации (FRUCT).~-- 
+    2025.~-- № 37.~-- С. 75--85.~-- EDN HUSYTU.
 
-\bibitem{xia2026researchloop}
-Xia, Y. ResearchLoop: An Evidence-Gated Control Plane for AI-Assisted Research : Technical Report / Y. Xia, T. Wang.~-- Shenzhen : Shenzhen University, 2026.~-- 32 p.~-- 
-URL: \url{https://arxiv.org/abs/2605.28282} 
-(дата обращения: 21.11.2026).~-- Текст : электронный.
+    \bibitem{ituy1221} Traffic control and congestion control in IP-based networks:
+    Recommendation ITU-T Y.1221 (06/2010) /
+    International Telecommunication Union, Telecommunication Standardization Sector.~--
+    Женева : ITU, 2010.~-- 31~с.
 
-\bibitem{saleem2026survey}
-Saleem, U. A Comparative Survey of API Rate-Limiting Algorithms: Token Bucket, Leaky Bucket, and Sliding Window / U. Saleem.~-- Text : electronic.~-- 2026.~-- 
-URL: \url{https://doi.org/10.21203/rs.3.rs-10948293/v1} 
-(дата обращения: 21.11.2026).
+    \bibitem{vercel2026ratelimit}
+    Rate limiting strategies for APIs: when each algorithm fits : [сайт] /
+    Vercel.~-- 2026.~-- 13 июля.~--
+    URL: \url{https://vercel.com/i/rate-limiting-algorithms}
+    (дата обращения: 18.11.2026).~-- Текст : электронный.
 
-\bibitem{manoharan2024api}
-Manoharan, M. API Rate Limiting Mechanisms in SaaS Applications: 
-A Systematic Analysis of DDoS Protection Strategies / M. Manoharan // 
-International Journal of Scientific Research in Computer Science, 
-Engineering and Information Technology.~-- 2024.~-- 
-Vol. 10, Issue 6.~-- P. 1787--1798.~-- 
-URL: \url{https://doi.org/10.32628/CSEIT241061223} 
-(дата обращения: 29.11.2026).~-- Текст : электронный.
+    \bibitem{hirehi2026ratelimit}
+    Rate limiting в API: token bucket и sliding window на практике:
+    [сайт] / HireHi.~-- 2026.~-- 27 июня.~--
+    URL: \url{https://hirehi.ru/blog/rate-limiting-v-api-algoritmy-token-bucket-i-sliding-window-na-praktike}
+    (дата обращения: 21.11.2026).~-- Текст : электронный.
 
-\bibitem{cormode2017sketching}
-Cormode, G. Data Sketching / G. Cormode // 
-Communications of the ACM.~-- 2017.~-- 
-Vol. 60, no. 9.~-- P. 48--59.~-- 
-DOI: \url{https://doi.org/10.1145/3080008}.
+    \bibitem{cormode2005cms}
+    Cormode, G. An improved data stream summary: 
+    the count-min sketch and its applications / G. Cormode, 
+    S. Muthukrishnan // Journal of Algorithms.~-- 2005.~-- 
+    Т. 55, № 1.~-- С. 58--75.
 
-\bibitem{cai2018bayesian}
-Cai, D. A Bayesian Nonparametric View on Count-Min Sketch / 
-D. Cai, M. Mitzenmacher, R. P. Adams // 
-Advances in Neural Information Processing Systems (NeurIPS).~-- 2018.~-- 
-Vol. 31.~-- P. 32.
+    \bibitem{xia2026researchloop}
+    Xia, Y. ResearchLoop: An Evidence-Gated Control Plane for AI-Assisted Research : 
+    технический отчет / Y. Xia, T. Wang.~-- Шэньчжэнь : Шэньчжэньский университет, 2026.~-- 32 с.~-- 
+    URL: \url{https://arxiv.org/abs/2605.28282} 
+    (дата обращения: 21.11.2026).~-- Текст : электронный.
 
-\bibitem{hou2026infinite}
-Hou, X. When Agents Do Not Stop: Uncovering Infinite Agentic 
-Loops in LLM Agents / X. Hou, S. Wang, Y. Zhao, H. Wang.~-- 
-Text : electronic.~-- 2026.~-- 
-URL: \url{https://arxiv.org/abs/2607.01641} 
-(дата обращения: 29.11.2026).~-- Текст : электронный.
+    \bibitem{saleem2026survey}
+    Saleem, U. A Comparative Survey of API Rate-Limiting Algorithms: Token Bucket, Leaky Bucket, and Sliding Window / U. Saleem.~-- 
+    Текст : электронный.~-- 2026.~-- 
+    URL: \url{https://doi.org/10.21203/rs.3.rs-10948293/v1} 
+    (дата обращения: 21.11.2026).
 
-\bibitem{george2026futile}
-George, F. Unsupervised Approaches to Futile Cycle Detection 
-in AI Agents / F. George, K. Ray, H. Kumar [et al.] // 
-Proceedings of the 2026 IEEE/ACM 48th International Conference 
-on Software Engineering (ICSE-Companion '26).~-- Rio de Janeiro, Brazil : ACM, 2026.~-- 
-P. 470--472.~-- DOI: \url{https://doi.org/10.1145/3774748.3795682}.
+    \bibitem{manoharan2024api}
+    Manoharan, M. API Rate Limiting Mechanisms in SaaS Applications: 
+    A Systematic Analysis of DDoS Protection Strategies / M. Manoharan // 
+    International Journal of Scientific Research in Computer Science, 
+    Engineering and Information Technology.~-- 2024.~-- 
+    Т. 10, вып. 6.~-- С. 1787--1798.~-- 
+    URL: \url{https://doi.org/10.32628/CSEIT241061223} 
+    (дата обращения: 29.11.2026).~-- Текст : электронный.
 
-\bibitem{turner1986leaky}
-Turner, J. S. New Directions in Communications (or Which Way 
-to the Information Age?) / J. S. Turner // IEEE Communications 
-Magazine.~-- 1986.~-- Vol. 24, no. 10.~-- P. 8--15.~-- 
-DOI: \url{https://doi.org/10.1109/MCOM.1986.1093121}.
+    \bibitem{cormode2017sketching}
+    Cormode, G. Data Sketching / G. Cormode // 
+    Communications of the ACM.~-- 2017.~-- 
+    Т. 60, № 9.~-- С. 48--59.~-- 
+    DOI: \url{https://doi.org/10.1145/3080008}.
+
+    \bibitem{cai2018bayesian}
+    Cai, D. A Bayesian Nonparametric View on Count-Min Sketch / 
+    D. Cai, M. Mitzenmacher, R. P. Adams // 
+    Advances in Neural Information Processing Systems (NeurIPS).~-- 2018.~-- 
+    Т. 31.~-- С. 32.
+
+    \bibitem{hou2026infinite}
+    Hou, X. When Agents Do Not Stop: Uncovering Infinite Agentic 
+    Loops in LLM Agents / X. Hou, S. Wang, Y. Zhao, H. Wang.~-- 
+    Текст : электронный.~-- 2026.~-- 
+    URL: \url{https://arxiv.org/abs/2607.01641} 
+    (дата обращения: 29.11.2026).
+
+    \bibitem{george2026futile}
+    George, F. Unsupervised Approaches to Futile Cycle Detection 
+    in AI Agents / F. George, K. Ray, H. Kumar [et al.] // 
+    Труды 48-й Международной конференции IEEE/ACM по 
+    программной инженерии (ICSE-Companion '26).~-- 
+    Рио-де-Жанейро, Бразилия : ACM, 2026.~-- 
+    С. 470--472.~-- DOI: \url{https://doi.org/10.1145/3774748.3795682}.
+
+    \bibitem{turner1986leaky}
+    Turner, J. S. New Directions in Communications (or Which Way 
+    to the Information Age?) / J. S. Turner // IEEE Communications 
+    Magazine.~-- 1986.~-- Т. 24, № 10.~-- С. 8--15.~-- 
+    DOI: \url{https://doi.org/10.1109/MCOM.1986.1093121}.
+
+    \bibitem{medhi2018leaky}
+    Medhi, D. Network Routing: Algorithms, Protocols, and Architectures / 
+    D. Medhi, K. Ramasamy.~-- 2nd ed.~-- Кембридж, Массачусетс : 
+    Morgan Kaufmann, 2018.~-- 1018 с.~-- ISBN 978-0-12-800737-2.
+
+    \bibitem{serbout2023ratelimit}
+    Serbout, S. API Rate Limit Adoption – A Pattern Collection / 
+    S. Serbout, A. El Malki, C. Pautasso, U. Zdun // 
+    Труды 28-й Европейской конференции по языкам паттернов 
+    программ (EuroPLoP '23).~-- Ирзее, Германия : ACM, 2023.~-- 
+    С. 1--20.~-- DOI: \url{https://doi.org/10.1145/3628034.3628039}.
+
+    \bibitem{park2024topfull}
+    Park, J. TopFull: An Adaptive Top-Down Overload Control for 
+    SLO-Oriented Microservices / J. Park, J. Park, Y. Jung [et al.] // 
+    Труды конференции ACM SIGCOMM 2024.~-- Сидней, Австралия : ACM, 2024.~-- 
+    С. 1--15.~-- DOI: \url{https://doi.org/10.1145/3651890.3672253}.
+
+    \bibitem{zhou2018overload}
+    Zhou, H. Overload Control for Scaling WeChat Microservices / 
+    H. Zhou, M. Chen, Q. Lin [et al.] // 
+    Труды симпозиума ACM по облачным вычислениям (SoCC '18).~-- 
+    Карлсбад, Калифорния : ACM, 2018.~-- 
+    С. 149--161.~-- DOI: \url{https://doi.org/10.1145/3267809.3267823}.
 
 \end{thebibliography}
 
